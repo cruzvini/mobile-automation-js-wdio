@@ -1,0 +1,30 @@
+{
+  "usuariosValidos": [
+    {
+      "email": "vini.qa@example.com",
+      "password": "Password123!"
+    }
+  ],
+  "usuariosInvalidos": [
+    {
+      "email": "vini.invalido@teste.com",
+      "password": "SenhaErrada123",
+      "mensagemErroEsperada": "Please enter a valid email address"
+    }
+  ],
+  "formatosEmail": [
+    {
+      "email": "vini_sem_arroba.com",
+      "valido": false,
+      "erroEsperado": "Please enter a valid email address"
+    }
+  ],
+  "formularios": [
+    {
+      "texto": "Vinicius Cruz QA",
+      "ativarSwitch": true,
+      "opcaoDropdown": "webdriver.io is awesome",
+      "mensagemSucessoEsperada": "This button is active"
+    }
+  ]
+}

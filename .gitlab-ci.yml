@@ -1,0 +1,64 @@
+# Pipeline de CI/CD do GitLab CI/CD
+image: node:20
+
+# Configuração de cache para acelerar a instalação de dependências entre as etapas
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+
+# Definição das etapas da pipeline
+stages:
+  - lint
+  - test
+  - deploy
+
+# Configuração prévia geral executada antes de cada job
+before_script:
+  - npm ci --cache .npm --prefer-offline
+
+# 1. Etapa de Linter: Validação estática de estilo de código
+lint-job:
+  stage: lint
+  script:
+    - npm run lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# 2. Etapa de Execução de Testes na Nuvem (BrowserStack) - Portão de Qualidade Smoke
+test-job:
+  stage: test
+  variables:
+    BROWSERSTACK_USER: $BROWSERSTACK_USER
+    BROWSERSTACK_KEY: $BROWSERSTACK_KEY
+    BROWSERSTACK_ANDROID_APP: $BROWSERSTACK_ANDROID_APP
+    BROWSERSTACK_IOS_APP: $BROWSERSTACK_IOS_APP
+  script:
+    - npm run test:browserstack
+  # Salva os resultados do Allure mesmo se o teste falhar (necessário para ver falhas no report)
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+    expire_in: 2 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# 3. Etapa de Publicação do Relatório Allure (GitLab Pages)
+pages:
+  stage: deploy
+  dependencies:
+    - test-job
+  script:
+    - npm install -g allure-commandline --save-dev
+    - npx allure generate allure-results --clean -o public
+  artifacts:
+    paths:
+      - public/
+    expire_in: 7 days
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
